@@ -1,0 +1,30 @@
+
+
+para las rutas 
+ "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*" : [
+        "./src/*"
+      ]
+    }
+  }
+
+ver vistas 
+responsively
+  https://responsively.app/
+
+https://localwp.com/
+
+variales de entorno 
+crear .env.development
+
+npm install photoswipe
+
+mapas 
+npm i leaflet
+npm i -D @types/leaflet
+
+Brevo para email
+
+npm i notyf

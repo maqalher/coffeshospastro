@@ -1,0 +1,94 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { inferRemoteSize } from "astro:assets";
+import { ProcessPageSchema } from '@/types'
+
+const url = `${import.meta.env.API_URL}/pages?slug=proceso`
+const res = await fetch(url)
+const json = await res.json()
+const data = ProcessPageSchema.parse(json[0])
+const proccessKeys = Array.from({length:5}, (_, i) => `process_${i+1}`)
+
+// Función para obtener tamaño con fallback
+async function getImageSizeSafe(url: string) {
+  try {
+    return await inferRemoteSize(url)
+  } catch (err) {
+    if (err instanceof Error) {
+      console.warn(`⚠️ No se pudo obtener tamaño para: ${url}`, err.message)
+    } else {
+      console.warn(`⚠️ No se pudo obtener tamaño para: ${url}`, err)
+    }
+    return { width: 800, height: 600 } // fallback
+  }
+}
+
+// Procesar todas las secciones antes de renderizar
+const sections = await Promise.all(
+  proccessKeys.map(async (key, i) => {
+    const { title, description, image } = data.acf[key]
+    const size = await getImageSizeSafe(image)
+
+    return {
+      i,
+      title,
+      description,
+      image,
+      size
+    }
+  })
+)
+---
+<Layout
+    title={data.title.rendered}
+    subtitle={data.acf.subtitle}
+    bgImage={data.featured_images.full.url}
+>
+    <div class="text-xl space-y-3 mt-10 lg:mt-0" set:html={data.content.rendered}></div>
+
+    <div class="mt-10 space-y-10">
+         {sections.map(({ i, title, description, image, size }) => (
+            <section class="flex flex-col lg:flex-row lg:items-center gap-10">
+                <div class={`w-full lg:w-1/2 ${i % 2 === 0 ? 'lg:order-1' : 'lg:order-2'}`}>
+                <img
+                    src={image}
+                    alt={`Imagen de ${data.title.rendered}`}
+                    width={size.width}
+                    height={size.height}
+                    loading="lazy"
+                />
+                </div>
+                <div class={`w-full lg:w-1/2 ${i % 2 === 0 ? 'lg:order-2' : 'lg:order-1'}`}>
+                <h3 class="text-coffee-900 font-black text-4xl pb-10 uppercase">{title}</h3>
+                <p class="text-lg">{description}</p>
+                </div>
+            </section>
+        ))}
+        <!-- {proccessKeys.map(async (key, i) => {
+            const { title, description, image } = data.acf[key]
+            
+            const size = await inferRemoteSize(image)
+            console.log(size);
+            
+
+            return (
+                <section class="flex flex-col lg:flex-row lg:items-center gap-10">
+                    <div class={`w-full lg:w-1/2 ${i % 2 === 0 ? 'lg:order-1' : 'lg:order-2'}`}>
+                        <img 
+                            src={image}
+                            alt={`Imagen de ${data.title.rendered}`}
+                            width={size.width}
+                            height={size.height}
+                            // loading="lazy"
+                        />
+                    </div>
+                    <div class={`w-full lg:w-1/2 ${i % 2 === 0 ? 'lg:order-2' : 'lg:order-1'}`}>
+                        <h3 class="text-coffee-900 font-black text-4xl pb-10 uppercase">{title}</h3>
+                        <p class="text-lg">{description}</p>
+                    </div>
+                </section>
+            )
+        })} -->
+    </div>
+
+</Layout>
